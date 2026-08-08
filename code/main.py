@@ -1,5 +1,7 @@
 import json, yaml
-import os.path
+import os
+
+from helpers import plaid_api
 
 if os.path.exists('./config.yaml'):
     config = yaml.safe_load('./config.yaml')
@@ -11,7 +13,10 @@ else:
     exit()
 
 def main():
-    
+    sandboxClientId = os.environ.get("PLAID_SANDBOX_CLIENT_ID")
+    sandboxClientSecret = os.environ.get("PLAID_SANDBOX_CLIENT_SECRET")
+
+    plaid_api.
     pass
 
 if __name__ == '__main__':
