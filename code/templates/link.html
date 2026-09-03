@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plaid Link Example</title>
+    <script src="https://cdn.plaid.com/link/v2/stable/link-initialize.js"></script>
+</head>
+
+<body>
+    <div id="plaid-link-container"></div>
+    <button id="submit-button">Submit</button>
+
+    <script>
+
+        const linkHandler = Plaid.create({
+            token: "{{ link_token }}", // This should be generated on the server side
+
+            onSuccess: async (publicToken, metadata) => {
+
+                const response = await fetch('/exchange-token', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ publicToken })
+                });
+
+                const data = await response.json();
+                console.log('Access Token:', data.access_token);
+            },
+            onExit: (error, status) => {
+                if (status === "ERROR") {
+                    alert(error.error_code + ': ' + error.error_message);
+                }
+            }
+        });
+
+        document.getElementById('submit-button').addEventListener('click', () => {
+            linkHandler.open();
+        });
+
+    </script>
+</body>
+</html>

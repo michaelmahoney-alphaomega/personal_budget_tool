@@ -1,63 +1,115 @@
-from plaid.api_client import ApiClient
 from plaid.api import plaid_api
-from plaid.configuration import Configuration
-from plaid.model.link_token_create_request import LinkTokenCreateRequest
-from plaid.model.link_token_create_request_user import LinkTokenCreateRequestUser
-from plaid.model.products import Products
-from plaid.model.link_token_transactions import LinkTokenTransactions
-from plaid.model.country_code import CountryCode
 from plaid.api_client import ApiClient
+from plaid.configuration import Configuration
+
+from plaid.model.country_code import CountryCode
+from plaid.model.products import Products
+
+from plaid.model.link_token_create_request import (
+    LinkTokenCreateRequest
+)
+
+from plaid.model.link_token_create_request_user import (
+    LinkTokenCreateRequestUser
+)
+
+from plaid.model.link_token_transactions import (
+    LinkTokenTransactions
+)
+
+from plaid.model.item_public_token_exchange_request import (
+    ItemPublicTokenExchangeRequest
+)
+
+
+def _get_client(
+    environment: str,
+    client_id: str,
+    secret: str
+):
+    configuration = Configuration(
+        host=environment,
+        api_key={
+            "clientId": client_id,
+            "secret": secret
+        }
+    )
+
+    return plaid_api.PlaidApi(
+        ApiClient(configuration)
+    )
+
 
 def create_link_token(
     environment,
     client_id,
     secret,
-    transaction_history: int = 365,
-    access_token = None,
-    scopes = [],
-    country_codes = ["US"],
-    redirect_uri = None,
-    state = None
+    transaction_history=365,
+    scopes=None,
+    country_codes=None,
+    redirect_uri=None,
 ):
-    """Wrapper for calling Plaid API /link/token/create endpoint."""
-    print(client_id)
-    print(secret)
-    plaidAppConfig = Configuration(
-        host = environment,
-        api_key = {
-            "clientId": client_id,
-            "secret": secret
-       }
+
+    scopes = scopes or []
+    country_codes = country_codes or ["US"]
+
+    client = _get_client(
+        environment,
+        client_id,
+        secret
     )
-    products = [Products(x) for x in scopes]
-    countryCodes = [CountryCode(x) for x in country_codes]
-    api_client = ApiClient(configuration=plaidAppConfig)
-    client = plaid_api.PlaidApi(api_client)
-    linkTokenRequest = LinkTokenCreateRequest(
-        user = LinkTokenCreateRequestUser(client_user_id = "ao_personal_finance_data_broker"),
-        client_name = "ao_personal_finance_data_broker",
-        products = products,
-        transactions = LinkTokenTransactions(days_requested = transaction_history),
-        country_codes = countryCodes,
-        language = "en",
+
+    products = [
+        Products(product)
+        for product in scopes
+    ]
+
+    countries = [
+        CountryCode(country)
+        for country in country_codes
+    ]
+
+    request = LinkTokenCreateRequest(
+        user=LinkTokenCreateRequestUser(
+            client_user_id="ao_personal_finance_data_broker"
+        ),
+        client_name="ao_personal_finance_data_broker",
+        products=products,
+        country_codes=countries,
+        transactions=LinkTokenTransactions(
+            days_requested=transaction_history
+        ),
+        language="en"
     )
-    createLinkResponse = client.link_token_create(linkTokenRequest)    
-    return createLinkResponse
 
-def get_auth_data(access_token):
-    """Wrapper for calling Plaid API /auth/get endpoint."""
-    response = plaid_client.Auth.get(access_token)
-    return response.json()
+    if redirect_uri:
+        request.redirect_uri = redirect_uri
 
-def get_financial_transactions(access_token, institution_code):
-    """Wrapper for calling Plaid API /transactions/get endpoint."""
-    response = plaid_client.Transactions.get(
-        access_token,
-        options={"include_personal_finance_category": True}
+    response = client.link_token_create(
+        request
     )
-    return response.json()
 
-if __name__ == "__main__":
-    link_response = create_link_token()
-    print(link_response)
+    return response.to_dict()
 
+
+def exchange_public_token_for_access_token(
+    environment,
+    client_id,
+    secret,
+    public_token
+):
+    client = _get_client(
+        environment,
+        client_id,
+        secret
+    )
+
+    request = ItemPublicTokenExchangeRequest(
+        public_token=public_token
+    )
+
+    response = client.item_public_token_exchange(
+        request
+    )
+
+    return response["access_token"]
